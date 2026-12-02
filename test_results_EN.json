@@ -1,0 +1,94 @@
+{
+  "complete": {
+    "sender": "a@example.org",
+    "extracted_fields": {
+      "case_number": "2026-04817",
+      "name": "Claire Martin",
+      "date": "12/11/2026",
+      "amount": "84.50"
+    },
+    "missing_items": [],
+    "complete": true,
+    "human_validation": false,
+    "draft_reply": null
+  },
+  "incomplete": {
+    "sender": "b@example.org",
+    "extracted_fields": {
+      "case_number": "2026-05002",
+      "name": "Paul Durand",
+      "date": null,
+      "amount": "120"
+    },
+    "missing_items": [
+      "date",
+      "document: invoice"
+    ],
+    "complete": false,
+    "human_validation": true,
+    "draft_reply": "Hello, to process your file 2026-05002, we still need: date, document: invoice. Could you send them to us? Thank you."
+  },
+  "empty_attachment": {
+    "sender": "c@example.org",
+    "complete": false,
+    "human_validation": true,
+    "missing_items": [
+      "unreadable_attachment"
+    ],
+    "extracted_fields": {},
+    "draft_reply": null
+  },
+  "unreadable_attachment": {
+    "sender": "c2@example.org",
+    "complete": false,
+    "human_validation": true,
+    "missing_items": [
+      "unreadable_attachment"
+    ],
+    "extracted_fields": {},
+    "draft_reply": null
+  },
+  "duplicate_case": {
+    "sender": "a2@example.org",
+    "extracted_fields": {
+      "case_number": "2026-04817",
+      "name": "Claire Martin",
+      "date": "12/11/2026",
+      "amount": "84.50"
+    },
+    "missing_items": [
+      "duplicate_case"
+    ],
+    "complete": false,
+    "human_validation": true,
+    "draft_reply": "Hello, to process your file 2026-04817, we still need: duplicate_case. Could you send them to us? Thank you."
+  },
+  "invalid_date": {
+    "sender": "d@example.org",
+    "extracted_fields": {
+      "case_number": "2026-07777",
+      "name": "Lea Roy",
+      "date": "31/02/2026",
+      "amount": "40"
+    },
+    "missing_items": [
+      "invalid_date"
+    ],
+    "complete": false,
+    "human_validation": true,
+    "draft_reply": "Hello, to process your file 2026-07777, we still need: invalid_date. Could you send them to us? Thank you."
+  },
+  "french_complete": {
+    "sender": "e@example.org",
+    "extracted_fields": {
+      "case_number": "2026-08123",
+      "name": "Martin Claire",
+      "date": "12/11/2026",
+      "amount": "84,50"
+    },
+    "missing_items": [],
+    "complete": true,
+    "human_validation": false,
+    "draft_reply": null
+  }
+}

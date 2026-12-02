@@ -1,0 +1,198 @@
+{
+  "name": "Attachment data extraction + completeness check (demo)",
+  "nodes": [
+    {
+      "id": "n1",
+      "name": "Receive (Webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "webhookId": "check-file-demo",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "check-file",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "n2",
+      "name": "Extract and check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Extract key fields from an attachment (text already extracted) and check completeness\nconst item = $input.first().json;\nconst body = item.body || item;\nconst text = String(body.attachment_text || '');\n\nconst pick = (re) => { const m = text.match(re); return m ? m[1].trim() : null; };\nconst fields = {\n  case_number: pick(/(?:case|file|dossier)\\s*(?:no\\.?|n°|number|num[ée]ro)?\\s*[:\\-]?\\s*([A-Z0-9][A-Z0-9\\-\\/]{3,})/i),\n  name: pick(/(?:name|nom)\\s*[:\\-]\\s*([^\\n]+)/i),\n  date: pick(/date(?:\\s+(?:of|de)\\s+[a-zéèê]+)?\\s*[:\\-]\\s*(\\d{1,2}[\\/.-]\\d{1,2}[\\/.-]\\d{2,4})/i),\n  amount: pick(/(?:amount|montant)\\s*[:\\-]?\\s*([0-9]+(?:[.,][0-9]{1,2})?)\\s*(?:€|eur)/i),\n};\nconst attached = (pick(/(?:attached\\s+documents?|documents?\\s+attached|pi[èe]ces?\\s*(?:jointes?)?)\\s*[:\\-]\\s*([^\\n]+)/i) || '').toLowerCase();\nconst requiredDocs = [['invoice', 'facture']];\nconst missingDocs = requiredDocs.filter(alts => !alts.some(a => attached.includes(a))).map(alts => alts[0]);\n\nconst missingFields = Object.entries(fields).filter(([k, v]) => !v).map(([k]) => k);\nconst missing = [...missingFields, ...missingDocs.map(d => 'document: ' + d)];\nconst complete = missing.length === 0;\n\nconst draftReply = complete ? null :\n  'Hello, to process your file' + (fields.case_number ? ' ' + fields.case_number : '') +\n  ', we still need: ' + missing.join(', ') + '. Could you send them to us? Thank you.';\n\nreturn [{ json: {\n  sender: body.sender || null,\n  extracted_fields: fields,\n  missing_items: missing,\n  complete,\n  human_validation: !complete,\n  draft_reply: draftReply\n}}];"
+      }
+    },
+    {
+      "id": "n3",
+      "name": "File complete?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.complete }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "n4",
+      "name": "Status: ready to process",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "status",
+              "value": "Complete: ready to process",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "n5",
+      "name": "Status: human validation",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a2",
+              "name": "status",
+              "value": "Incomplete: human validation + request missing items",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "n6",
+      "name": "JSON response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Receive (Webhook)": {
+      "main": [
+        [
+          {
+            "node": "Extract and check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract and check": {
+      "main": [
+        [
+          {
+            "node": "File complete?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "File complete?": {
+      "main": [
+        [
+          {
+            "node": "Status: ready to process",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status: human validation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status: ready to process": {
+      "main": [
+        [
+          {
+            "node": "JSON response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status: human validation": {
+      "main": [
+        [
+          {
+            "node": "JSON response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
